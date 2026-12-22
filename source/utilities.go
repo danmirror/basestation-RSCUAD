@@ -138,21 +138,37 @@ func GetID(data string) string {
 	return id[0]
 }
 
+// GetIP mengembalikan IPv4 non-loopback pertama milik mesin ini.
+// Hanya untuk ditampilkan di log: listener sengaja mengikat ke semua
+// interface (0.0.0.0) supaya tetap jalan saat IP berubah.
 func GetIP() string {
-	ifaces, _ := net.Interfaces()
-	// handle err
-	var ip net.IP
-	for _, i := range ifaces {
-		addrs, _ := i.Addrs()
-		// handle err
+	ifaces, err := net.Interfaces()
+	if err != nil {
+		return "unknown"
+	}
+
+	for _, iface := range ifaces {
+		if iface.Flags&net.FlagUp == 0 || iface.Flags&net.FlagLoopback != 0 {
+			continue
+		}
+
+		addrs, err := iface.Addrs()
+		if err != nil {
+			continue
+		}
+
 		for _, addr := range addrs {
+			var ip net.IP
 			switch v := addr.(type) {
 			case *net.IPNet:
 				ip = v.IP
 			case *net.IPAddr:
 				ip = v.IP
 			}
+			if ip4 := ip.To4(); ip4 != nil {
+				return ip4.String()
+			}
 		}
 	}
-	return string(ip)
+	return "unknown"
 }

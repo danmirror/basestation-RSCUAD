@@ -1,14 +1,14 @@
 package main
 
 import (
-	"fmt"
-	"io/ioutil"
 	"log"
+	"net/http"
 	"strconv"
 
 	manager "Basestation/source"
-	"net/http"
 )
+
+const listenAddr = ":8081"
 
 func main() {
 	// Init menyiapkan kunci AES dan state game controller; harus selesai
@@ -23,22 +23,22 @@ func main() {
 		go manager.StreamHandler(robot)
 	}
 
-	styles := http.FileServer(http.Dir("./assets/"))
-	http.Handle("/assets/", http.StripPrefix("/assets/", styles))
+	assets := http.FileServer(http.Dir("./assets/"))
+	http.Handle("/assets/", http.StripPrefix("/assets/", assets))
 	http.HandleFunc("/ws", manager.WSHandler)
 	for robot := 1; robot <= manager.RobotCount; robot++ {
 		http.HandleFunc("/video"+strconv.Itoa(robot), manager.VideoHandler(robot))
 	}
-
 	http.HandleFunc("/", RootHandler)
 
-	panic(http.ListenAndServe(":8081", nil))
+	log.Printf("base station jalan di %s (IP lokal %s)", listenAddr, manager.GetIP())
+	log.Fatal(http.ListenAndServe(listenAddr, nil))
 }
 
 func RootHandler(w http.ResponseWriter, r *http.Request) {
-	content, err := ioutil.ReadFile("index.html")
-	if err != nil {
-		fmt.Println("Could not open file.", err)
+	if r.URL.Path != "/" {
+		http.NotFound(w, r)
+		return
 	}
-	fmt.Fprintf(w, "%s", content)
+	http.ServeFile(w, r, "index.html")
 }

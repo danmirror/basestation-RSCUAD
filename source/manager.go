@@ -52,7 +52,7 @@ func Init() error {
 func RefereeBoxHandler() {
 	addr := net.UDPAddr{
 		Port: 3838,
-		IP:   net.ParseIP(GetIP()),
+		IP:   net.IPv4zero,
 	}
 	ser, err := net.ListenUDP("udp", &addr)
 	if err != nil {
@@ -89,7 +89,7 @@ func ClientHandler() {
 
 	addr := net.UDPAddr{
 		Port: 8124,
-		IP:   net.ParseIP(GetIP()),
+		IP:   net.IPv4zero,
 	}
 
 	ser, err := net.ListenUDP("udp", &addr)

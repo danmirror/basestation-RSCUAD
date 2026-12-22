@@ -114,7 +114,7 @@ func StreamHandler(robot int) {
 
 	addr := net.UDPAddr{
 		Port: videoPorts[index],
-		IP:   net.ParseIP(GetIP()),
+		IP:   net.IPv4zero,
 	}
 
 	conn, err := net.ListenUDP("udp", &addr)
