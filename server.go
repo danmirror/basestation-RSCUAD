@@ -3,12 +3,19 @@ package main
 import (
 	"fmt"
 	"io/ioutil"
+	"log"
 
 	manager "Basestation/source"
 	"net/http"
 )
 
 func main() {
+	// Init menyiapkan kunci AES dan state game controller; harus selesai
+	// sebelum listener di bawah mulai membaca paket.
+	if err := manager.Init(); err != nil {
+		log.Fatalf("init gagal: %v", err)
+	}
+
 	go manager.RefereeBoxHandler()
 	go manager.ClientHandler()
 	go manager.StreamHandlerR1()
@@ -16,8 +23,6 @@ func main() {
 	go manager.StreamHandlerR3()
 	go manager.StreamHandlerR4()
 	go manager.StreamHandlerR5()
-
-	manager.Init()
 
 	styles := http.FileServer(http.Dir("./assets/"))
 	http.Handle("/assets/", http.StripPrefix("/assets/", styles))

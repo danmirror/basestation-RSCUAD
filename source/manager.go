@@ -41,10 +41,14 @@ var times = timeRobot{}
 var gameController = GameController{}
 var timeout int64 = 5
 
-func Init() {
+// Init menyiapkan state awal dan kunci AES. Harus dipanggil sebelum
+// goroutine listener dijalankan.
+func Init() error {
 	gameController.BS_VERSION = 3
 	execute.robotExecute = "0"
 	execute.privilege = 10 // higher is lower
+
+	return InitCrypto()
 }
 
 func RefereeBoxHandler() {
