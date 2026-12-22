@@ -1,250 +1,147 @@
 package manager
 
 import (
-	"bytes"
-	"fmt"
-	"image"
-	"image/jpeg"
+	"log"
 	"net"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/gorilla/websocket"
 )
 
-var videoImageR1 image.Image
-var videoImageR2 image.Image
-var videoImageR3 image.Image
-var videoImageR4 image.Image
-var videoImageR5 image.Image
+// RobotCount: jumlah robot yang dipantau base station.
+const RobotCount = 5
 
-var portR1 = 8131
-var portR2 = 8132
-var portR3 = 8133
-var portR4 = 8134
-var portR5 = 8135
+const (
+	frameInterval = 100 * time.Millisecond // batas kirim ke browser, ~10 fps
+	writeTimeout  = 5 * time.Second
+	idlePingTicks = 20 // ~2 detik tanpa frame baru -> ping
+)
+
+// port UDP penerima frame kamera, indeks 0 = robot 1
+var videoPorts = [RobotCount]int{8131, 8132, 8133, 8134, 8135}
 
 var upgrader = websocket.Upgrader{
 	ReadBufferSize:  1024,
 	WriteBufferSize: 1024,
 }
 
-func VideoHandlerR1(w http.ResponseWriter, r *http.Request) {
-	conn, err := upgrader.Upgrade(w, r, nil)
-	if err != nil {
-		fmt.Println(err)
-		return
-	}
+// frameBuffer menyimpan frame JPEG terakhir apa adanya. Robot sudah mengirim
+// hasil cv::imencode(".jpg"), jadi byte-nya cukup diteruskan — tidak perlu
+// decode jadi image.Image lalu encode ulang untuk tiap klien.
+type frameBuffer struct {
+	mu   sync.RWMutex
+	data []byte
+	seq  uint64
+}
 
-	defer conn.Close()
+var frames [RobotCount]frameBuffer
 
-	for {
-		jpegBuf := &bytes.Buffer{}
+// store menyimpan salinan baru tiap frame, bukan menimpa buffer lama, supaya
+// pembaca yang masih mengirim frame sebelumnya tidak ikut berubah di tengah.
+func (f *frameBuffer) store(frame []byte) {
+	buf := make([]byte, len(frame))
+	copy(buf, frame)
 
-		if videoImageR1 != nil {
-			jpeg.Encode(jpegBuf, videoImageR1, nil)
-			err = conn.WriteMessage(websocket.BinaryMessage, jpegBuf.Bytes())
-			if err != nil {
-				fmt.Println(err)
-				return
+	f.mu.Lock()
+	f.data = buf
+	f.seq++
+	f.mu.Unlock()
+}
+
+func (f *frameBuffer) latest() ([]byte, uint64) {
+	f.mu.RLock()
+	defer f.mu.RUnlock()
+	return f.data, f.seq
+}
+
+// VideoHandler mengirim frame robot ke satu browser lewat WebSocket biner.
+func VideoHandler(robot int) http.HandlerFunc {
+	index := robot - 1
+
+	return func(w http.ResponseWriter, r *http.Request) {
+		if index < 0 || index >= RobotCount {
+			http.NotFound(w, r)
+			return
+		}
+
+		conn, err := upgrader.Upgrade(w, r, nil)
+		if err != nil {
+			log.Printf("[WARN] upgrade video%d: %v\n", robot, err)
+			return
+		}
+		defer conn.Close()
+
+		buffer := &frames[index]
+		var sent uint64
+		var idle int
+
+		for {
+			data, seq := buffer.latest()
+
+			if seq != sent && len(data) > 0 {
+				sent = seq
+				idle = 0
+
+				conn.SetWriteDeadline(time.Now().Add(writeTimeout))
+				if err := conn.WriteMessage(websocket.BinaryMessage, data); err != nil {
+					return
+				}
+			} else {
+				// tanpa frame baru tidak ada yang dikirim, jadi ping berkala
+				// supaya koneksi yang sudah putus ikut terdeteksi
+				idle++
+				if idle >= idlePingTicks {
+					idle = 0
+					if err := conn.WriteControl(websocket.PingMessage, nil, time.Now().Add(writeTimeout)); err != nil {
+						return
+					}
+				}
 			}
-			time.Sleep(100 * time.Millisecond)
+
+			time.Sleep(frameInterval)
 		}
 	}
 }
 
-func VideoHandlerR2(w http.ResponseWriter, r *http.Request) {
-	conn, err := upgrader.Upgrade(w, r, nil)
-	if err != nil {
-		fmt.Println(err)
+// StreamHandler menerima frame kamera satu robot lewat UDP.
+func StreamHandler(robot int) {
+	index := robot - 1
+	if index < 0 || index >= RobotCount {
 		return
 	}
 
-	defer conn.Close()
-
-	for {
-		jpegBuf := &bytes.Buffer{}
-
-		if videoImageR2 != nil {
-			jpeg.Encode(jpegBuf, videoImageR2, nil)
-			err = conn.WriteMessage(websocket.BinaryMessage, jpegBuf.Bytes())
-			if err != nil {
-				fmt.Println(err)
-				return
-			}
-			time.Sleep(100 * time.Millisecond)
-		}
+	addr := net.UDPAddr{
+		Port: videoPorts[index],
+		IP:   net.ParseIP(GetIP()),
 	}
-}
 
-func VideoHandlerR3(w http.ResponseWriter, r *http.Request) {
-	conn, err := upgrader.Upgrade(w, r, nil)
+	conn, err := net.ListenUDP("udp", &addr)
 	if err != nil {
-		fmt.Println(err)
+		log.Printf("[ERROR] listen video robot %d: %v\n", robot, err)
 		return
 	}
-
 	defer conn.Close()
 
-	for {
-		jpegBuf := &bytes.Buffer{}
+	buf := make([]byte, 65507)
 
-		if videoImageR3 != nil {
-			jpeg.Encode(jpegBuf, videoImageR3, nil)
-			err = conn.WriteMessage(websocket.BinaryMessage, jpegBuf.Bytes())
-			if err != nil {
-				fmt.Println(err)
-				return
-			}
-			time.Sleep(100 * time.Millisecond)
+	for {
+		n, _, err := conn.ReadFromUDP(buf)
+		if err != nil {
+			log.Printf("[ERROR] baca video robot %d: %v\n", robot, err)
+			continue
 		}
-	}
-}
 
-func VideoHandlerR4(w http.ResponseWriter, r *http.Request) {
-	conn, err := upgrader.Upgrade(w, r, nil)
-	if err != nil {
-		fmt.Println(err)
-		return
-	}
-
-	defer conn.Close()
-
-	for {
-		jpegBuf := &bytes.Buffer{}
-
-		if videoImageR4 != nil {
-			jpeg.Encode(jpegBuf, videoImageR4, nil)
-			err = conn.WriteMessage(websocket.BinaryMessage, jpegBuf.Bytes())
-			if err != nil {
-				fmt.Println(err)
-				return
-			}
-			time.Sleep(100 * time.Millisecond)
+		if !isJPEG(buf[:n]) {
+			continue // datagram bukan JPEG, jangan diteruskan ke browser
 		}
+
+		frames[index].store(buf[:n])
 	}
 }
 
-func VideoHandlerR5(w http.ResponseWriter, r *http.Request) {
-	conn, err := upgrader.Upgrade(w, r, nil)
-	if err != nil {
-		fmt.Println(err)
-		return
-	}
-
-	defer conn.Close()
-
-	for {
-		jpegBuf := &bytes.Buffer{}
-
-		if videoImageR5 != nil {
-			jpeg.Encode(jpegBuf, videoImageR5, nil)
-			err = conn.WriteMessage(websocket.BinaryMessage, jpegBuf.Bytes())
-			if err != nil {
-				fmt.Println(err)
-				return
-			}
-			time.Sleep(100 * time.Millisecond)
-		}
-	}
-}
-
-func StreamHandlerR1() {
-	// Listen for incoming video data on the specified address and port
-	addr := net.UDPAddr{
-		Port: portR1,
-		IP:   net.ParseIP(GetIP()),
-	}
-	conn, _ := net.ListenUDP("udp", &addr)
-	defer conn.Close()
-
-	// Create an image buffer to store the incoming video data
-	buf := make([]byte, 65507)
-
-	// Continuously receive and decode the video data
-	for {
-		// Read the incoming video data
-		n, _, _ := conn.ReadFromUDP(buf)
-		videoImageR1, _, _ = image.Decode(bytes.NewReader(buf[:n]))
-	}
-}
-
-func StreamHandlerR2() {
-	// Listen for incoming video data on the specified address and port
-	addr := net.UDPAddr{
-		Port: portR2,
-		IP:   net.ParseIP(GetIP()),
-	}
-	conn, _ := net.ListenUDP("udp", &addr)
-	defer conn.Close()
-
-	// Create an image buffer to store the incoming video data
-	buf := make([]byte, 65507)
-
-	// Continuously receive and decode the video data
-	for {
-		// Read the incoming video data
-		n, _, _ := conn.ReadFromUDP(buf)
-		videoImageR2, _, _ = image.Decode(bytes.NewReader(buf[:n]))
-	}
-}
-
-func StreamHandlerR3() {
-	// Listen for incoming video data on the specified address and port
-	addr := net.UDPAddr{
-		Port: portR3,
-		IP:   net.ParseIP(GetIP()),
-	}
-	conn, _ := net.ListenUDP("udp", &addr)
-	defer conn.Close()
-
-	// Create an image buffer to store the incoming video data
-	buf := make([]byte, 65507)
-
-	// Continuously receive and decode the video data
-	for {
-		// Read the incoming video data
-		n, _, _ := conn.ReadFromUDP(buf)
-		videoImageR3, _, _ = image.Decode(bytes.NewReader(buf[:n]))
-	}
-}
-
-func StreamHandlerR4() {
-	// Listen for incoming video data on the specified address and port
-	addr := net.UDPAddr{
-		Port: portR4,
-		IP:   net.ParseIP(GetIP()),
-	}
-	conn, _ := net.ListenUDP("udp", &addr)
-	defer conn.Close()
-
-	// Create an image buffer to store the incoming video data
-	buf := make([]byte, 65507)
-
-	// Continuously receive and decode the video data
-	for {
-		// Read the incoming video data
-		n, _, _ := conn.ReadFromUDP(buf)
-		videoImageR4, _, _ = image.Decode(bytes.NewReader(buf[:n]))
-	}
-}
-
-func StreamHandlerR5() {
-	// Listen for incoming video data on the specified address and port
-	addr := net.UDPAddr{
-		Port: portR5,
-		IP:   net.ParseIP(GetIP()),
-	}
-	conn, _ := net.ListenUDP("udp", &addr)
-	defer conn.Close()
-
-	// Create an image buffer to store the incoming video data
-	buf := make([]byte, 65507)
-
-	// Continuously receive and decode the video data
-	for {
-		// Read the incoming video data
-		n, _, _ := conn.ReadFromUDP(buf)
-		videoImageR5, _, _ = image.Decode(bytes.NewReader(buf[:n]))
-	}
+// isJPEG memeriksa penanda SOI (0xFFD8) di awal datagram.
+func isJPEG(b []byte) bool {
+	return len(b) > 4 && b[0] == 0xFF && b[1] == 0xD8
 }
