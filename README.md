@@ -7,7 +7,7 @@
 ![alt text](https://github.com/danmirror/basestation-RSCUAD/blob/master/assets/image/ss2.png)
 
 ### Required
-- [x] GO-lang
+- [x] GO-lang (>= 1.21)
 - [x] Node.js + npm (hanya bila ingin mengubah tampilan / build ulang CSS)
 
 ### Download
@@ -15,10 +15,21 @@
  $ git clone https://github.com/danmirror/basestation-RSCUAD
 ```
 ### Install Linux
+Pasang Go lebih dulu (butuh **Go 1.21 atau lebih baru**):
 ```
- $ sudo chmod 777 setup.bash && ./setup.bash
+ $ sudo apt install golang-go
 ```
-make sure the go version shows up. otherwise just run manually.
+Atau unduh tarball resmi dari https://go.dev/dl/ dan ikuti
+https://go.dev/doc/install — hapus `/usr/local/go` yang lama sebelum
+mengekstrak yang baru.
+
+Lalu siapkan lingkungan kerja dari dalam repo:
+```
+ $ make setup
+```
+`make setup` memeriksa versi Go, mengunduh dependency, dan membuat `.env`
+berisi `AES_KEY_GCM` bila belum ada. Aman dijalankan berulang: key yang sudah
+ada tidak ditimpa, dan tidak ada yang ditulis ke `~/.bashrc`.
 
 ### Compile
 - make
@@ -31,13 +42,16 @@ make sure the go version shows up. otherwise just run manually.
 | --- | --- |
 | `make` | build to `bin/server` |
 | `make run` | run `bin/server` |
+| `make setup` | check the Go toolchain, download dependencies, create `.env` if missing |
 | `make key` | generate a new `AES_KEY_GCM` into `.env` (`FORCE=1` to replace an existing one) |
 | `make clean` | clear `bin/` |
 | `make help` | list the targets above |
 
 ### Install and run Windows
-- download go https://go.dev/dl/go1.13.windows-386.msi and install
-- click run.bat
+- unduh installer Go terbaru dari https://go.dev/dl/ (pilih `.msi` amd64) dan pasang
+- jalankan `go mod download`, lalu buat `.env` berisi `AES_KEY_GCM=<32 karakter>`
+  (salin dari `.env.example`, pakai key yang sama dengan sisi robot)
+- klik `run.bat`
 
 ### UI (Tailwind CSS)
 Tampilan dashboard dibangun dengan Tailwind CSS v4. File `assets/css/tailwind.css` adalah
