@@ -287,7 +287,7 @@
 		ROBOTS.forEach(function (n) {
 			var dot = document.getElementsByClassName('pointR' + n)[0];
 			$('coord' + n).textContent = dot
-				? parseInt(dot.style.left, 10) + ', ' + parseInt(dot.style.top, 10)
+				? parseInt(dot.style.top, 10) + ', ' + parseInt(dot.style.left, 10)	// locX, locY
 				: '—';
 		});
 	}, 200);

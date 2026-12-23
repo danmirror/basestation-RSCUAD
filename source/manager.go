@@ -123,7 +123,6 @@ func ClientHandler() {
 		fmt.Printf("[OK] Decrypted data: %s\n", plaintext)
 
 		received := CleanString(plaintext)
-		dataAfterParseLoc := ParseLoc(received)
 
 		s := Split(received)
 		swap := Swap(s[10])
@@ -138,26 +137,26 @@ func ClientHandler() {
 
 		if container == swap {
 
-			id := GetID(dataAfterParseLoc)
+			id := GetID(received)
 
 			t := time.Now()
 
 			switch id[0] {
 			case '1':
 				times.timeR1 = t.Unix()
-				staging.R1 = dataAfterParseLoc
+				staging.R1 = received
 			case '2':
 				times.timeR2 = t.Unix()
-				staging.R2 = dataAfterParseLoc
+				staging.R2 = received
 			case '3':
 				times.timeR3 = t.Unix()
-				staging.R3 = dataAfterParseLoc
+				staging.R3 = received
 			case '4':
 				times.timeR4 = t.Unix()
-				staging.R4 = dataAfterParseLoc
+				staging.R4 = received
 			case '5':
 				times.timeR5 = t.Unix()
-				staging.R5 = dataAfterParseLoc
+				staging.R5 = received
 			}
 
 			rvRobot := WhoIsExecute(id)

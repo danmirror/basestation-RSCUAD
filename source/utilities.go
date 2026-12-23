@@ -22,28 +22,6 @@ func CleanString(data string) string {
 	return data
 }
 
-func ParseLoc(data string) string {
-	s := Split(data)
-	locY, _ := strconv.Atoi(s[8])
-
-	width := 900
-
-	var result string
-
-	for i := 0; i < 11; i++ {
-
-		if i == 8 {
-			y := width - locY
-			s[i] = strconv.Itoa(y)
-		}
-		result += s[i]
-		if i != 10 {
-			result += ","
-		}
-	}
-	return result
-}
-
 func Split(data string) []string {
 	d := strings.Split(data, ",")
 	return d
