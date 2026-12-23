@@ -17,8 +17,8 @@ Format paket (sebelum dienkripsi), 11 field dipisah koma:
     4      ball      -> 0/1 bola terlihat
     5      count
     6      limit     -> 0/1
-    7      y         -> posisi Y di lapangan (px, 0..600)
-    8      x         -> posisi X di lapangan (px, 0..900); server mengirim 900-x ke dashboard
+    7      locX      -> posisi lebar lapangan (cm, 0..600), top di dashboard
+    8      locY      -> posisi panjang lapangan (cm, 0..900), left di dashboard
     9      time      -> detik.milidetik saat paket dibuat
     10     checksum  -> "1" + kebalikan dari gabungan field 0..8
 

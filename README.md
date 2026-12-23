@@ -76,13 +76,13 @@ Paket robot terdiri dari 11 field dipisah koma, lalu dienkripsi AES-256-GCM dan
 dikirim sebagai hex `iv(24) + tag(32) + ciphertext` ke UDP 8124.
 
 ```
-id,tilt,pan,gyro,ball,count,limit,y,x,time,checksum
+id,tilt,pan,gyro,ball,count,limit,locX,locY,time,checksum
 31,45,-120,87,1,23,0,320,610,12.480,1016023032178021-5413
 ```
 | Field | Isi |
 | --- | --- |
 | `id` | `<nomor robot><status>`, mis. `31` = robot 3 sedang eksekusi, `30` = standby |
-| `y`, `x` | posisi di lapangan dalam px (lapangan 900×600); server mengirim `900 - x` ke dashboard |
+| `locX`, `locY` | posisi di lapangan dalam cm, sama dengan Rscuad: `locX` = lebar (0..600, ke kanan robot), `locY` = panjang (0..900, ke gawang lawan), (0,0) = pojok kiri gawang sendiri. Dashboard menggambar `left = locY`, `top = locX`, jadi gawang lawan di kanan layar |
 | `time` | detik.milidetik saat paket dibuat |
 | `checksum` | `"1"` + kebalikan dari gabungan field 0..8 |
 

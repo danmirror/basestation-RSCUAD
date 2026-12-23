@@ -19,7 +19,7 @@ type msg struct {
 
 // robotState: telemetri terakhir tiap robot, indeks 0 = robot 1.
 type robotState struct {
-	data     [RobotCount]string // hasil ParseLoc, apa adanya untuk dikirim ke browser
+	data     [RobotCount]string // telemetri mentah, apa adanya untuk dikirim ke browser
 	lastSeen [RobotCount]int64  // unix detik paket terakhir, untuk status on/off
 }
 
@@ -144,7 +144,6 @@ func ClientHandler() {
 			continue
 		}
 
-		dataAfterParseLoc := ParseLoc(received)
 		swap := Swap(s[10])
 
 		var container string
@@ -157,7 +156,7 @@ func ClientHandler() {
 
 		if container == swap {
 
-			id := GetID(dataAfterParseLoc)
+			id := GetID(received)
 
 			index := int(id[0] - '1')
 			if index < 0 || index >= RobotCount {
@@ -166,7 +165,7 @@ func ClientHandler() {
 
 			stateMu.Lock()
 			robots.lastSeen[index] = time.Now().Unix()
-			robots.data[index] = dataAfterParseLoc
+			robots.data[index] = received
 			rvRobot := whoIsExecuteLocked(id)
 			stateMu.Unlock()
 
