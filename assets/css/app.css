@@ -400,16 +400,19 @@
 
 	/* --------------------------- position ----------------------------- */
 	.field-background {
-		@apply relative rounded-xl bg-cover shadow-[inset_0_0_60px_rgba(0,0,0,0.45)];
-		width: 900px;
-		height: 600px;
+		@apply relative bg-cover;
+		width: 1020px;
+		height: 720px;
+		/* rumput 60 cm di luar garis. Titik robot tetap dihitung dari pojok garis */
+		border: 60px solid transparent;
+		background-origin: border-box;
 		transform-origin: top left;
 		background-image: url('../image/lapangan.png');
 	}
 
 	/* titik robot — elemen dibuat oleh client.js */
 	.pointR1, .pointR2, .pointR3, .pointR4, .pointR5 {
-		@apply absolute size-5 rounded-full border-2 border-white/85;
+		@apply absolute size-5 -translate-1/2 rounded-full border-2 border-white/85;	/* tengah titik = koordinat */
 	}
 
 	.pointR1::after, .pointR2::after, .pointR3::after,

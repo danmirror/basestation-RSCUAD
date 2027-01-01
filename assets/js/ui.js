@@ -263,9 +263,9 @@
 	}, 1000);
 
 	// ==================================================================
-	// Lapangan: stage tetap 900x600 (koordinat paket dalam px), di-scale
+	// Lapangan: 900x600 (koordinat paket dalam px) + rumput 60 di tiap sisi, di-scale
 	// ==================================================================
-	var FIELD_W = 900, FIELD_H = 600;
+	var FIELD_W = 1020, FIELD_H = 720;
 	var viewport = $('fieldViewport');
 	var stage = $('fieldBackground');
 
