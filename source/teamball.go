@@ -2,6 +2,7 @@ package manager
 
 import (
 	"encoding/binary"
+	"fmt"
 	"math"
 	"strconv"
 	"time"
@@ -51,6 +52,16 @@ func (b *teamBall) find(robot int, now time.Time) int {
 		}
 	}
 	return source
+}
+
+// describe: kolom bola untuk dashboard, nomor robot yang melihatnya lalu posisinya.
+// Kosong = tidak ada robot R-CORE yang melihat bola.
+func (b *teamBall) describe(now time.Time) string {
+	source := b.find(0, now) // 0 = tidak mengecualikan robot mana pun
+	if source == 0 {
+		return ""
+	}
+	return fmt.Sprintf(",%d,%d,%d", source, b[source-1].x, b[source-1].y)
 }
 
 // reply: byte 10 sampai 16 dari balasan untuk satu robot R-CORE.

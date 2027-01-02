@@ -14,6 +14,7 @@
 	--color-r3: #05d5ff;
 	--color-r4: #ff05ff;
 	--color-r5: #ff8605;
+	--color-ball: #ffffff;
 
 	--font-mono: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
 }
@@ -435,6 +436,14 @@
 
 	.pointR5 { background-color: var(--color-r5); box-shadow: 0 0 14px var(--color-r5); }
 	.pointR5::after { content: "R5"; }
+
+	/* bola, lebih kecil dari robot. Elemen dibuat oleh ui.js */
+	.pointBall {
+		@apply absolute size-3.5 -translate-1/2 rounded-full border-2 border-black;
+		background-color: var(--color-ball);
+		box-shadow: 0 0 14px var(--color-ball);
+	}
+	.pointBall[hidden] { display: none; }
 
 	/* ------------------------------ log ------------------------------- */
 	.log-line {

@@ -232,9 +232,10 @@ func WSResponse(conn *websocket.Conn) {
 			// referee box
 			stateMu.RLock()
 			state := gameController.STATE
+			ball := sights.describe(t)
 			stateMu.RUnlock()
 
-			dataResponse = "00," + strconv.Itoa(state)
+			dataResponse = "00," + strconv.Itoa(state) + ball
 
 		} else if m.Num >= 1 && m.Num <= RobotCount {
 			index := m.Num - 1

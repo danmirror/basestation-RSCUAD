@@ -410,7 +410,7 @@
 		<section class="panel" id="panel-position" role="tabpanel">
 			<div class="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 px-1">
 				<h2 class="font-mono text-[12px] tracking-[0.2em]">FIELD POSITION</h2>
-				<p class="text-[11.5px] text-slate-500">Posisi robot di lapangan berdasarkan koordinat pada tiap paket.</p>
+				<p class="text-[11.5px] text-slate-500">Posisi robot di lapangan berdasarkan koordinat pada tiap paket. Bola hanya dari robot R-CORE.</p>
 			</div>
 
 			<div class="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
@@ -460,6 +460,14 @@
 						<span class="ml-auto flex items-center gap-2">
 							<span class="rounded-md border border-white/10 px-1.5 py-0.5 font-mono text-[9px] tracking-[0.12em] text-slate-500" id="legendState5">IDLE</span>
 							<span class="w-20 text-right font-mono text-[11px] text-slate-300 tabular-nums" id="coord5">—</span>
+						</span>
+					</div>
+					<div class="flex items-center gap-3 border-b border-white/5 px-4 py-3 last:border-0" style="--accent: var(--color-ball)">
+						<span class="size-3 shrink-0 rounded-full" style="background: var(--accent); box-shadow: 0 0 10px var(--accent)"></span>
+						<span class="text-[12.5px] tracking-wide">Bola</span>
+						<span class="ml-auto flex items-center gap-2">
+							<span class="rounded-md border border-white/10 px-1.5 py-0.5 font-mono text-[9px] tracking-[0.12em] text-slate-500" id="ballSource" title="robot yang melihatnya">—</span>
+							<span class="w-20 text-right font-mono text-[11px] text-slate-300 tabular-nums" id="coordBall">—</span>
 						</span>
 					</div>
 				</aside>

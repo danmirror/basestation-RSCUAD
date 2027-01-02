@@ -118,6 +118,8 @@ Posisi robot R-CORE yang `located` juga diteruskan, supaya mereka tidak bertabra
 | 13-14, 15-16 | `fieldBallX`, `fieldBallY` dalam cm, int16 little endian |
 | 17-36 | robot 1 sampai 5, masing-masing `locX` dan `locY`, int16 little endian. `locX` -32768 = tidak diketahui, atau robot itu sendiri |
 
+Dashboard menggambar bola yang sama di tab POSITION, dari semua robot R-CORE: kolom `,<robot>,<fieldBallX>,<fieldBallY>` setelah game state.
+
 **Framework lama tetap menerima 10 byte, tanpa bola dan posisi robot, dan byte 7 sampai 11 selalu 0.** Begitu byte 7 berisi 1, `main.cpp` dari
 `rscuad-base` berjalan ke posisi di byte 8 sampai 11, dan itu belum pernah diuji.
 

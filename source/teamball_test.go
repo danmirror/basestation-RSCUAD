@@ -25,6 +25,12 @@ func TestPassesOnTheBallOfTheClosestOtherRobot(t *testing.T) {
 			t.Errorf("robot %d: %v, seharusnya %v", robot, got, want)
 		}
 	}
+	if got := b.describe(after(0.2)); got != ",3,-20,750" {
+		t.Errorf("dashboard mendapat %q", got)
+	}
+	if got := b.describe(after(1.2)); got != "" {
+		t.Errorf("dashboard masih mendapat bola lama: %q", got)
+	}
 	if got := b.reply(2, after(1.05)); got[2] != 3 {
 		t.Errorf("bola robot 3 masih baru: %v", got)
 	}

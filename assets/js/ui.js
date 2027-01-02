@@ -292,6 +292,21 @@
 		});
 	}, 200);
 
+	// bola dari robot R-CORE yang paling dekat: 00,state,robot,fieldBallX,fieldBallY. Tanpa bola kolomnya tidak ada
+	var ballPoint = document.createElement('div');
+	ballPoint.className = 'pointBall';
+	ballPoint.hidden = true;
+	stage.appendChild(ballPoint);
+
+	function drawBall(data) {
+		ballPoint.hidden = data.length < 5;
+		$('ballSource').textContent = ballPoint.hidden ? '—' : 'R' + data[2];
+		$('coordBall').textContent = ballPoint.hidden ? '—' : data[3] + ', ' + data[4];
+		if (ballPoint.hidden) return;
+		ballPoint.style.top = data[3] + 'px';
+		ballPoint.style.left = data[4] + 'px';
+	}
+
 	// ==================================================================
 	// Websocket telemetry
 	// ==================================================================
@@ -336,7 +351,9 @@
 			data = data.replace('\"', "");
 			data = data.replace('\"', "");
 
-			EntryData(data.split(","));
+			data = data.split(",");
+			EntryData(data);
+			if (data[0] === '00') drawBall(data);
 		};
 
 		ws.onclose = function () {
