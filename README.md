@@ -76,7 +76,7 @@ Paket robot terdiri dari 11 field dipisah koma, lalu dienkripsi AES-256-GCM dan
 dikirim sebagai hex `iv(24) + tag(32) + ciphertext` ke UDP 8124.
 
 ```
-id,tilt,pan,gyro,ball,count,limit,locX,locY,time,checksum[,ballX,ballY,ballDistance,role]
+id,tilt,pan,gyro,ball,count,limit,locX,locY,time,checksum[,ballX,ballY,ballDistance,role[,fieldBallX,fieldBallY]]
 31,45,-120,87,1,23,0,320,610,12.480,1016023032178021-5413,320,457,153.4,striker
 ```
 | Field | Isi |
@@ -87,8 +87,9 @@ id,tilt,pan,gyro,ball,count,limit,locX,locY,time,checksum[,ballX,ballY,ballDista
 | `checksum` | `"1"` + kebalikan dari gabungan field 0..8 |
 | `ballDistance` | jarak robot ke bola dalam cm. Hanya dipakai dari R-CORE, lihat di bawah |
 | `ballX`, `ballY`, `role` | belum dipakai base station. R-CORE mengosongkannya |
+| `fieldBallX`, `fieldBallY` | hanya R-CORE: posisi bola di lapangan dalam cm, sama dengan `locX`, `locY`. Kosong = tidak melihat bola |
 
-Empat kolom terakhir boleh tidak ada. Dashboard hanya menerima 11 kolom pertama.
+Kolom setelah `checksum` boleh tidak ada. Dashboard hanya menerima 11 kolom pertama.
 
 ### Siapa yang mengejar bola
 Base station memilih satu robot dari yang mengirim status `1` (melihat bola dan sedang berjalan), lalu mengirim nomornya ke semua robot di byte 1
@@ -103,6 +104,19 @@ balasan (`31` = robot 3, `0` = tidak ada). Aturannya ada di `source/ballchoice.g
 Robot terpilih tetap memegang bola 5 detik setelah permintaan terakhirnya, misalnya saat menendang.
 
 `ballDistance` dari `rscuad-base` tidak dipakai karena isinya 0 sebelum bola pernah terukur, dan tetap nilai terakhir setelah bola hilang.
+
+### Posisi bola untuk robot lain
+Robot R-CORE yang melihat bola mengirim posisinya di lapangan. Base station meneruskannya ke robot R-CORE lain, dari robot yang paling
+dekat ke bola, selama bola itu terlihat dalam 1 detik terakhir (`source/teamball.go`). Balasan untuk R-CORE jadi 17 byte:
+
+| Byte | Isi |
+| --- | --- |
+| 0 sampai 9 | sama dengan balasan untuk framework lama |
+| 12 | nomor robot yang melihat bola, 0 = tidak ada |
+| 13-14, 15-16 | `fieldBallX`, `fieldBallY` dalam cm, int16 little endian |
+
+**Framework lama tetap menerima 10 byte, tanpa bola, dan byte 7 sampai 11 selalu 0.** Begitu byte 7 berisi 1, `main.cpp` dari
+`rscuad-base` berjalan ke posisi di byte 8 sampai 11, dan itu belum pernah diuji.
 
 ### Test / simulator
 ```

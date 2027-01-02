@@ -79,7 +79,6 @@ func TestMixedTeamFollowsTheOldRule(t *testing.T) {
 }
 
 func TestReadBallDistance(t *testing.T) {
-	telemetry := "31,45,-120,87,1,0,0,320,610,12.480,10160230017802100-5413"
 	for columns, want := range map[string]float64{
 		",,,87,":                 87,          // R-CORE
 		",,,,":                   math.Inf(1), // R-CORE, hanya tahu arahnya

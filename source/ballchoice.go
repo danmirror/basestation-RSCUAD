@@ -43,14 +43,18 @@ func (c *ballChoice) update(robot int, wantsBall bool, distance float64, now tim
 	return c.chosen
 }
 
+// isRcore: rscuad-base selalu mengisi ballX, sedangkan R-CORE mengosongkannya.
+func isRcore(columns []string) bool {
+	return len(columns) > ballDistanceColumn && columns[ballXColumn] == ""
+}
+
 // readBallDistance: jarak robot ke bola dalam cm. NaN = data lama, pakai aturan lama.
 // +Inf = R-CORE yang hanya tahu arah bola, jadi dianggap paling jauh.
 //
 // rscuad-base juga mengirim ballDistance, tetapi isinya 0 sebelum bola pernah terukur
-// dan tetap nilai terakhir setelah bola hilang, jadi tidak dipakai. Ia selalu mengisi
-// ballX, sedangkan R-CORE mengosongkannya.
+// dan tetap nilai terakhir setelah bola hilang, jadi tidak dipakai.
 func readBallDistance(columns []string) float64 {
-	if len(columns) <= ballDistanceColumn || columns[ballXColumn] != "" {
+	if !isRcore(columns) {
 		return math.NaN()
 	}
 	distance, err := strconv.ParseFloat(columns[ballDistanceColumn], 64)

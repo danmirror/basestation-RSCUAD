@@ -23,12 +23,13 @@ type robotState struct {
 	lastSeen [RobotCount]int64  // unix detik paket terakhir, untuk status on/off
 }
 
-// stateMu menjaga robots, choice, dan gameController. Penulisnya goroutine
+// stateMu menjaga robots, choice, sights, dan gameController. Penulisnya goroutine
 // UDP (RefereeBoxHandler, ClientHandler), pembacanya goroutine WebSocket per
 // browser — tanpa ini nilainya bisa terbaca setengah jadi.
 var stateMu sync.RWMutex
 
 var choice = ballChoice{}
+var sights = teamBall{}
 var robots = robotState{}
 var gameController = GameController{}
 var timeout int64 = 5
@@ -160,15 +161,20 @@ func ClientHandler() {
 			robots.lastSeen[index] = now.Unix()
 			robots.data[index] = strings.Join(s[:11], ",") // dashboard membaca kolom ke-12 sebagai on/off
 			chosen := choice.update(index+1, id[1] == '1', readBallDistance(s), now)
+			var ball []byte // framework lama tidak mendapat bola
+			if isRcore(s) {
+				sights.update(index+1, s, now)
+				ball = sights.reply(index+1, now)
+			}
 			stateMu.Unlock()
 
-			go ClientResponse(ser, remoteaddr, chosen)
+			go ClientResponse(ser, remoteaddr, chosen, ball)
 		}
 
 	}
 }
 
-func ClientResponse(conn *net.UDPConn, addr *net.UDPAddr, chosen int) {
+func ClientResponse(conn *net.UDPConn, addr *net.UDPAddr, chosen int, ball []byte) {
 
 	stateMu.RLock()
 	gc := gameController
@@ -185,7 +191,7 @@ func ClientResponse(conn *net.UDPConn, addr *net.UDPAddr, chosen int) {
 	data[5] = byte(gc.SECOND_STATE_TEAM)
 	data[6] = byte(gc.SECOND_STATE_CONDITION)
 
-	_, err := conn.WriteToUDP(data, addr)
+	_, err := conn.WriteToUDP(append(data, ball...), addr)
 	if err != nil {
 		fmt.Printf("Couldn't send response %v", err)
 	}
