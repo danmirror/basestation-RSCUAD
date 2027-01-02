@@ -23,18 +23,12 @@ type robotState struct {
 	lastSeen [RobotCount]int64  // unix detik paket terakhir, untuk status on/off
 }
 
-type Execute struct {
-	robotExecute   string
-	executeTimeout int64
-	privilege      int
-}
-
-// stateMu menjaga robots, execute, dan gameController. Penulisnya goroutine
+// stateMu menjaga robots, choice, dan gameController. Penulisnya goroutine
 // UDP (RefereeBoxHandler, ClientHandler), pembacanya goroutine WebSocket per
 // browser — tanpa ini nilainya bisa terbaca setengah jadi.
 var stateMu sync.RWMutex
 
-var execute = Execute{}
+var choice = ballChoice{}
 var robots = robotState{}
 var gameController = GameController{}
 var timeout int64 = 5
@@ -43,8 +37,6 @@ var timeout int64 = 5
 // goroutine listener dijalankan.
 func Init() error {
 	gameController.BS_VERSION = 3
-	execute.robotExecute = "0"
-	execute.privilege = 10 // higher is lower
 
 	return InitCrypto()
 }
@@ -136,7 +128,7 @@ func ClientHandler() {
 
 		received := CleanString(plaintext)
 
-		// format telemetri: 11 field, field 0 = id+ball, field 10 = checksum.
+		// format telemetri: 11 field, field 0 = id+ball, field 10 = checksum, lalu boleh ada kolom bola.
 		// tanpa pengecekan ini paket cacat mematikan seluruh server.
 		s := Split(received)
 		if len(s) < 11 || len(s[0]) < 2 || s[10] == "" {
@@ -164,21 +156,19 @@ func ClientHandler() {
 			}
 
 			stateMu.Lock()
-			robots.lastSeen[index] = time.Now().Unix()
-			robots.data[index] = received
-			rvRobot := whoIsExecuteLocked(id)
+			now := time.Now()
+			robots.lastSeen[index] = now.Unix()
+			robots.data[index] = strings.Join(s[:11], ",") // dashboard membaca kolom ke-12 sebagai on/off
+			chosen := choice.update(index+1, id[1] == '1', readBallDistance(s), now)
 			stateMu.Unlock()
 
-			go ClientResponse(ser, remoteaddr, rvRobot)
+			go ClientResponse(ser, remoteaddr, chosen)
 		}
 
 	}
 }
 
-func ClientResponse(conn *net.UDPConn, addr *net.UDPAddr, rvRobot string) {
-
-	// refereebox
-	intRobot, _ := strconv.Atoi(rvRobot)
+func ClientResponse(conn *net.UDPConn, addr *net.UDPAddr, chosen int) {
 
 	stateMu.RLock()
 	gc := gameController
@@ -186,7 +176,9 @@ func ClientResponse(conn *net.UDPConn, addr *net.UDPAddr, rvRobot string) {
 
 	data := make([]byte, 10)
 	data[0] = byte(gc.BS_VERSION)
-	data[1] = byte(intRobot)
+	if chosen != 0 {
+		data[1] = byte(chosen*10 + 1) // 31 = robot 3 mengejar bola, sama dengan kolom id
+	}
 	data[2] = byte(gc.STATE)
 	data[3] = byte(gc.KICKOFF)
 	data[4] = byte(gc.SECOND_STATE)
@@ -256,55 +248,4 @@ func WSResponse(conn *websocket.Conn) {
 			fmt.Println(err)
 		}
 	}
-}
-
-/*
- * selection robot who is execute
- * pemanggil wajib memegang stateMu untuk menulis
- */
-func whoIsExecuteLocked(data string) string {
-	// [0,1] => robot see the ball
-
-	if data[1] == '1' {
-
-		privilege := GetPrivilegeRobot(data)
-
-		if privilege < execute.privilege {
-			execute.robotExecute = data
-			execute.privilege = privilege
-		}
-	}
-
-	t := time.Now()
-	// update timeout
-	if execute.robotExecute == data {
-		execute.executeTimeout = t.Unix()
-	}
-
-	// remove when timeout
-	if execute.executeTimeout+timeout < t.Unix() {
-		execute.robotExecute = "0"
-		execute.privilege = 10
-	}
-
-	return execute.robotExecute
-}
-
-func GetPrivilegeRobot(data string) int {
-	if data[1] == '1' {
-		return 1
-	}
-	if data[1] == '2' {
-		return 2
-	}
-	if data[1] == '3' {
-		return 3
-	}
-	if data[1] == '4' {
-		return 4
-	}
-	if data[1] == '5' {
-		return 5
-	}
-	return 10
 }

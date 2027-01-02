@@ -76,8 +76,8 @@ Paket robot terdiri dari 11 field dipisah koma, lalu dienkripsi AES-256-GCM dan
 dikirim sebagai hex `iv(24) + tag(32) + ciphertext` ke UDP 8124.
 
 ```
-id,tilt,pan,gyro,ball,count,limit,locX,locY,time,checksum
-31,45,-120,87,1,23,0,320,610,12.480,1016023032178021-5413
+id,tilt,pan,gyro,ball,count,limit,locX,locY,time,checksum[,ballX,ballY,ballDistance,role]
+31,45,-120,87,1,23,0,320,610,12.480,1016023032178021-5413,320,457,153.4,striker
 ```
 | Field | Isi |
 | --- | --- |
@@ -85,9 +85,28 @@ id,tilt,pan,gyro,ball,count,limit,locX,locY,time,checksum
 | `locX`, `locY` | posisi di lapangan dalam cm, sama dengan Rscuad: `locX` = lebar (0..600, ke kanan robot), `locY` = panjang (0..900, ke gawang lawan), (0,0) = pojok kiri gawang sendiri. Dashboard menggambar `left = locY`, `top = locX`, jadi gawang lawan di kanan layar |
 | `time` | detik.milidetik saat paket dibuat |
 | `checksum` | `"1"` + kebalikan dari gabungan field 0..8 |
+| `ballDistance` | jarak robot ke bola dalam cm. Hanya dipakai dari R-CORE, lihat di bawah |
+| `ballX`, `ballY`, `role` | belum dipakai base station. R-CORE mengosongkannya |
+
+Empat kolom terakhir boleh tidak ada. Dashboard hanya menerima 11 kolom pertama.
+
+### Siapa yang mengejar bola
+Base station memilih satu robot dari yang mengirim status `1` (melihat bola dan sedang berjalan), lalu mengirim nomornya ke semua robot di byte 1
+balasan (`31` = robot 3, `0` = tidak ada). Aturannya ada di `source/ballchoice.go`:
+
+| Data dari robot | Yang dipilih |
+| --- | --- |
+| lama: 11 kolom, atau 15 kolom dengan `ballX` terisi (`rscuad-base`) | yang pertama meminta. Tidak digeser selama ia masih meminta |
+| R-CORE: 15 kolom dengan `ballX` kosong | yang paling dekat. Robot lain mengambil alih bila lebih dari 50 cm lebih dekat. `ballDistance` kosong = paling jauh |
+| campuran | aturan lama antara robot lama dan R-CORE |
+
+Robot terpilih tetap memegang bola 5 detik setelah permintaan terakhirnya, misalnya saat menendang.
+
+`ballDistance` dari `rscuad-base` tidak dipakai karena isinya 0 sebelum bola pernah terukur, dan tetap nilai terakhir setelah bola hilang.
 
 ### Test / simulator
 ```
+ $ go test ./source/                     # pemilihan robot
  $ pip install cryptography
  $ python3 test/main.py --robot all      # kirim telemetry 5 robot ke base station
  $ python3 test/referee.py --cycle       # kirim game state INIT->READY->SET->PLAY->FINISH
