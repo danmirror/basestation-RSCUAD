@@ -26,6 +26,7 @@ func main() {
 	assets := http.FileServer(http.Dir("./assets/"))
 	http.Handle("/assets/", http.StripPrefix("/assets/", assets))
 	http.HandleFunc("/ws", manager.WSHandler)
+	http.HandleFunc("/guards", manager.GuardsHandler)
 	for robot := 1; robot <= manager.RobotCount; robot++ {
 		http.HandleFunc("/video"+strconv.Itoa(robot), manager.VideoHandler(robot))
 	}

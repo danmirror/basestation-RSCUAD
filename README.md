@@ -102,6 +102,8 @@ balasan (`31` = robot 3, `0` = tidak ada). Aturannya ada di `source/ballchoice.g
 | R-CORE: 15 kolom dengan `ballX` kosong | yang paling dekat. Robot lain mengambil alih bila lebih dari 50 cm lebih dekat. `ballDistance` kosong = paling jauh |
 | campuran | aturan lama antara robot lama dan R-CORE |
 
+**Kiper hanya dipilih selama ia melihat bola di kotak penalti sendiri** (2 m x 5 m, 50 cm lebih besar setelah ia dipilih). Di luar itu permintaannya tidak dihitung, dan ia langsung dilepas.
+
 Robot terpilih tetap memegang bola 5 detik setelah permintaan terakhirnya, misalnya saat menendang.
 
 `ballDistance` dari `rscuad-base` tidak dipakai karena isinya 0 sebelum bola pernah terukur, dan tetap nilai terakhir setelah bola hilang.
@@ -109,7 +111,7 @@ Robot terpilih tetap memegang bola 5 detik setelah permintaan terakhirnya, misal
 ### Posisi bola dan robot untuk robot lain
 Robot R-CORE yang melihat bola mengirim posisinya di lapangan. Base station meneruskannya ke robot R-CORE lain, dari robot yang paling
 dekat ke bola, selama bola itu terlihat dalam 1 detik terakhir (`source/teamball.go`).
-Posisi robot R-CORE yang `located` juga diteruskan, supaya mereka tidak bertabrakan (`source/teamplaces.go`). Balasan untuk R-CORE jadi 37 byte:
+Posisi robot R-CORE yang `located` juga diteruskan, supaya mereka tidak bertabrakan (`source/teamplaces.go`). Balasan untuk R-CORE jadi 39 byte:
 
 | Byte | Isi |
 | --- | --- |
@@ -117,11 +119,23 @@ Posisi robot R-CORE yang `located` juga diteruskan, supaya mereka tidak bertabra
 | 12 | nomor robot yang melihat bola, 0 = tidak ada |
 | 13-14, 15-16 | `fieldBallX`, `fieldBallY` dalam cm, int16 little endian |
 | 17-36 | robot 1 sampai 5, masing-masing `locX` dan `locY`, int16 little endian. `locX` -32768 = tidak diketahui, atau robot itu sendiri |
+| 37 | nomor kiper, lihat di bawah. 0 = tidak diatur |
+| 38 | robot yang menggantikan kiper sekarang. 0 = kiper di gawang, atau tidak ada penggantinya |
 
 Dashboard menggambar bola yang sama di tab POSITION, dari semua robot R-CORE: kolom `,<robot>,<fieldBallX>,<fieldBallY>` setelah game state.
 
 **Framework lama tetap menerima 10 byte, tanpa bola dan posisi robot, dan byte 7 sampai 11 selalu 0.** Begitu byte 7 berisi 1, `main.cpp` dari
 `rscuad-base` berjalan ke posisi di byte 8 sampai 11, dan itu belum pernah diuji.
+
+### Siapa yang menjaga gawang
+Diisi di dashboard, tab POSITION: nomor robot urut, lalu Enter. Awalnya `3,2`. **Yang pertama adalah kiper, dan ia tetap kiper**, karena hanya kiper yang
+boleh memegang bola. Yang lain hanya menggantikan tempatnya di depan gawang, urut, dan maju lagi begitu kiper kembali (`source/goalguards.go`).
+
+- Kiper diganti selama ia mengejar bola, lebih dari 2,5 m dari tengah gawang (sampai kembali dalam 2 m), atau posisinya tidak diterima 5 detik: mati, tidak tahu posisinya, atau kena penalti.
+  Penalti hanya diketahui bila robot mendengar GameController langsung.
+- Ganti kiper hanya saat permainan berhenti dan setelah memberi tahu wasit, itu aturan Humanoid League.
+- Berlaku untuk semua robot R-CORE, menggantikan `goal_guards` di robot. Kosong = tiap robot memakai `goal_guards` miliknya, dan kiper boleh mengejar bola di mana saja.
+- Setelah base station dijalankan ulang isinya `3,2` lagi.
 
 ### Test / simulator
 ```

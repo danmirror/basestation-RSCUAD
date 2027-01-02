@@ -308,6 +308,31 @@
 	}
 
 	// ==================================================================
+	// Penjaga gawang: disimpan di base station, yang mengirimnya ke robot R-CORE
+	// ==================================================================
+	var guards = $('guards');
+
+	function askGuards(options) {
+		return fetch('/guards', options).then(function (answer) {
+			return answer.text().then(function (text) {
+				if (!answer.ok) throw new Error(text.trim());
+				guards.value = text;
+				return text;
+			});
+		});
+	}
+
+	guards.addEventListener('change', function () {
+		askGuards({ method: 'POST', body: guards.value }).then(function (text) {
+			log('ok', 'GUARD', 'penjaga gawang → ' + (text || 'dari robot'));
+		}).catch(function (error) {
+			log('bad', 'GUARD', error.message);
+			askGuards().catch(function () {});	// kembali ke yang berlaku
+		});
+	});
+	askGuards().catch(function () {});
+
+	// ==================================================================
 	// Websocket telemetry
 	// ==================================================================
 	window.Init = function () {

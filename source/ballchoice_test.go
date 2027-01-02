@@ -78,6 +78,24 @@ func TestMixedTeamFollowsTheOldRule(t *testing.T) {
 	expect(t, c.update(1, true, old, after(0.1)), 2)
 }
 
+func TestTheKeeperOnlyGoesInItsOwnArea(t *testing.T) {
+	c := ballChoice{}
+	ball := func(x, y int16, distance, seconds float64) ballSight {
+		return ballSight{x, y, distance, after(seconds)}
+	}
+	expect(t, c.updateKeeper(3, true, ball(300, 300, 150, 0), after(0)), 0)
+	expect(t, c.updateKeeper(3, true, ball(20, 100, 150, 0.1), after(0.1)), 0) // di samping kotak
+	expect(t, c.update(1, true, 400, after(0.2)), 1)
+	expect(t, c.updateKeeper(3, true, ball(300, 150, 60, 0.3), after(0.3)), 3)
+	expect(t, c.updateKeeper(3, true, ball(300, 230, 60, 0.4), after(0.4)), 3) // sedikit di luar
+	expect(t, c.updateKeeper(3, true, ball(300, 260, 60, 0.5), after(0.5)), 0) // dilepas saat itu juga
+	expect(t, c.update(1, true, 400, after(0.6)), 1)
+	c = ballChoice{}
+	c.updateKeeper(3, true, ball(300, 150, 60, 0), after(0))
+	expect(t, c.updateKeeper(3, false, ball(300, 150, 60, 0), after(2)), 3)  // menendang, tidak melihat bola
+	expect(t, c.updateKeeper(3, true, ball(300, 150, 60, 0), after(5.1)), 0) // bola yang lama tidak dihitung
+}
+
 func TestReadBallDistance(t *testing.T) {
 	for columns, want := range map[string]float64{
 		",,,87,":                 87,          // R-CORE

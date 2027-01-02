@@ -23,14 +23,16 @@ type robotState struct {
 	lastSeen [RobotCount]int64  // unix detik paket terakhir, untuk status on/off
 }
 
-// stateMu menjaga robots, choice, sights, places, dan gameController. Penulisnya goroutine
-// UDP (RefereeBoxHandler, ClientHandler), pembacanya goroutine WebSocket per
+// stateMu menjaga robots, choice, sights, places, guards, keeper, dan gameController. Penulisnya goroutine
+// UDP (RefereeBoxHandler, ClientHandler) dan GuardsHandler, pembacanya goroutine WebSocket per
 // browser — tanpa ini nilainya bisa terbaca setengah jadi.
 var stateMu sync.RWMutex
 
 var choice = ballChoice{}
 var sights = teamBall{}
 var places = teamPlaces{}
+var guards = goalGuards{3, 2}
+var keeper = keeperWatch{}
 var robots = robotState{}
 var gameController = GameController{}
 var timeout int64 = 5
@@ -161,12 +163,24 @@ func ClientHandler() {
 			now := time.Now()
 			robots.lastSeen[index] = now.Unix()
 			robots.data[index] = strings.Join(s[:11], ",") // dashboard membaca kolom ke-12 sebagai on/off
-			chosen := choice.update(index+1, id[1] == '1', readBallDistance(s), now)
+			wantsBall := id[1] == '1'
+			var chosen int
 			var team []byte // framework lama tidak mendapat ini
 			if isRcore(s) {
 				sights.update(index+1, s, now)
 				places.update(index+1, s, now)
+			}
+			if isRcore(s) && index+1 == guards.keeper() {
+				chosen = choice.updateKeeper(index+1, wantsBall, sights[index], now)
+			} else {
+				chosen = choice.update(index+1, wantsBall, readBallDistance(s), now)
+			}
+			if isRcore(s) {
+				if number := guards.keeper(); number != 0 {
+					keeper.update(places[number-1], now)
+				}
 				team = append(sights.reply(index+1, now), places.reply(index+1, now)...)
+				team = append(team, guards.reply(keeper.isGone, chosen, robots.lastSeen, now)...)
 			}
 			stateMu.Unlock()
 

@@ -24,7 +24,8 @@ const (
 // ballChoice memilih satu robot yang mengejar bola.
 //
 // Data lama: yang pertama meminta, dan ia tidak bisa digeser selama masih meminta.
-// R-CORE: sama, tetapi robot R-CORE yang lebih dekat boleh menggeser robot R-CORE lain.
+// R-CORE: sama, tetapi robot R-CORE yang lebih dekat boleh menggeser robot R-CORE lain,
+// dan kiper hanya boleh mengejar bola di kotak penalti sendiri.
 type ballChoice struct {
 	chosen      int       // nomor robot, 0 = tidak ada
 	lastRequest time.Time // dari robot terpilih
@@ -41,6 +42,16 @@ func (c *ballChoice) update(robot int, wantsBall bool, distance float64, now tim
 		*c = ballChoice{robot, now, distance}
 	}
 	return c.chosen
+}
+
+// updateKeeper: sama untuk kiper, dengan bola yang terakhir ia lihat.
+func (c *ballChoice) updateKeeper(robot int, wantsBall bool, ball ballSight, now time.Time) int {
+	isFresh := now.Sub(ball.seen) < sightTime
+	isHis := isKeepersBall(ball, c.chosen == robot)
+	if isFresh && !isHis && c.chosen == robot {
+		c.chosen = 0 // bola sudah keluar, jadi tidak menunggu holdTime
+	}
+	return c.update(robot, wantsBall && isFresh && isHis, ball.distance, now)
 }
 
 // isRcore: rscuad-base selalu mengisi ballX, sedangkan R-CORE mengosongkannya.
